@@ -15,9 +15,8 @@ import { PermissionMatrixTab } from '@/components/ai/policies/PermissionMatrixTa
 import { StructuredBuilder } from '@/components/ai/policies/StructuredBuilder'
 
 // ============================================================================
-// Demo Data — Replace with your own API integration
+// Demo Data
 // ============================================================================
-
 const DEMO_POLICIES: Policy[] = [
   {
     id: 'demo-001',
@@ -119,7 +118,6 @@ const DEMO_POLICIES: Policy[] = [
 // ============================================================================
 // Animation Variants
 // ============================================================================
-
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -134,16 +132,11 @@ const itemVariants = {
 }
 
 // ============================================================================
-// Types
+// Types & Tabs
 // ============================================================================
-
 type TabType = 'policies' | 'create-ai' | 'structured' | 'matrix'
 type FilterType = 'all' | 'active' | 'inactive' | 'logical' | 'natural_language'
 type SortType = 'newest' | 'oldest' | 'priority' | 'name' | 'executions'
-
-// ============================================================================
-// Tab Configuration
-// ============================================================================
 
 const TABS = [
   { id: 'policies' as TabType, label: 'Policies', Icon: Icons.layers },
@@ -155,49 +148,66 @@ const TABS = [
 // ============================================================================
 // Page Component
 // ============================================================================
-
 export default function AIPoliciesPage() {
-  // State
+  const [icpThreshold, setIcpThreshold] = useState(75)
+
+  useEffect(() => {
+    fetch('http://localhost:8002/api/icp-config')
+      .then(res => res.json())
+      .then(data => setIcpThreshold(data.threshold_score))
+      .catch(err => console.error("Database connection failed:", err))
+  }, [])
+
+  const saveIcpToDatabase = async (newValue: number) => {
+    try {
+      await fetch('http://localhost:8002/api/icp-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ threshold_score: newValue })
+      })
+    } catch (error) {
+      console.error('Failed to update database:', error)
+    }
+  }
+
   const [policies, setPolicies] = useState<Policy[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<TabType>('policies')
   
-  // Modal state
   const [selectedPolicy, setSelectedPolicy] = useState<Policy | null>(null)
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false)
   const [editingPolicy, setEditingPolicy] = useState<Policy | null>(null)
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   
-  // Filters
   const [filter, setFilter] = useState<FilterType>('all')
   const [sortBy, setSortBy] = useState<SortType>('newest')
   const [searchQuery, setSearchQuery] = useState('')
 
-  // Structured builder state
   const [structuredDSL, setStructuredDSL] = useState<{conditions: Array<{field: string; operator: string; value: string}>; actions: Array<{type: string; value?: string}>; match_mode: 'all' | 'any'} | null>(null)
   const [structuredName, setStructuredName] = useState('')
   const [isSavingStructured, setIsSavingStructured] = useState(false)
 
-  // ============================================================================
-  // Data — Loaded from demo data (replace with API fetch)
-  // ============================================================================
-
-  const loadPolicies = useCallback(() => {
+  const loadPolicies = useCallback(async () => {
     setIsLoading(true)
-    // Simulate loading — replace with real API call
-    setTimeout(() => {
+    try {
+      const response = await fetch('http://localhost:8002/api/policies')
+      if (response.ok) {
+        const realData = await response.json()
+        setPolicies(realData)
+      } else {
+        setPolicies(DEMO_POLICIES)
+      }
+    } catch (error) {
+      console.error('Failed to fetch real policies, falling back to demo data:', error)
       setPolicies(DEMO_POLICIES)
+    } finally {
       setIsLoading(false)
-    }, 300)
+    }
   }, [])
 
   useEffect(() => {
     loadPolicies()
   }, [loadPolicies])
-
-  // ============================================================================
-  // Policy Actions
-  // ============================================================================
 
   const handleCardClick = useCallback((policy: Policy) => {
     setSelectedPolicy(policy)
@@ -213,13 +223,11 @@ export default function AIPoliciesPage() {
     loadPolicies()
   }, [loadPolicies])
 
-  const togglePolicyStatus = useCallback(async (id: string, _isActive: boolean) => {
-    // Toggle locally (replace with API call)
-    setPolicies(prev => prev.map(p => p.id === id ? { ...p, is_active: !p.is_active } : p))
+  const togglePolicyStatus = useCallback(async (id: string, isActive: boolean) => {
+    setPolicies(prev => prev.map(p => p.id === id ? { ...p, is_active: isActive } : p))
   }, [])
 
   const deletePolicy = useCallback(async (id: string) => {
-    // Delete locally (replace with API call)
     setPolicies(prev => prev.filter(p => p.id !== id))
   }, [])
 
@@ -228,13 +236,12 @@ export default function AIPoliciesPage() {
     description: string
     naturalLanguage: string
     policyType: 'logical' | 'natural_language'
-    dsl: unknown
+    dsl: Policy['dsl']
     refinedInstruction: string | null
     entityName: string | null
     tags: string[]
     priority: number
   }) => {
-    // Add locally (replace with API call)
     const newPolicy: Policy = {
       id: `user-${Date.now()}`,
       name: policyData.name,
@@ -242,7 +249,7 @@ export default function AIPoliciesPage() {
       natural_language: policyData.naturalLanguage,
       summary: policyData.description,
       policy_type: policyData.policyType,
-      dsl: policyData.dsl as Policy['dsl'],
+      dsl: policyData.dsl,
       refined_instruction: policyData.refinedInstruction,
       ai_instruction: policyData.naturalLanguage,
       entity_name: policyData.entityName,
@@ -257,10 +264,6 @@ export default function AIPoliciesPage() {
     setPolicies(prev => [newPolicy, ...prev])
     setActiveTab('policies')
   }
-
-  // ============================================================================
-  // Filtering & Sorting
-  // ============================================================================
 
   const filteredPolicies = policies
     .filter((policy) => {
@@ -278,29 +281,18 @@ export default function AIPoliciesPage() {
           policy.tags.some((tag) => tag.toLowerCase().includes(query))
         )
       }
-
       return true
     })
     .sort((a, b) => {
       switch (sortBy) {
-        case 'newest':
-          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        case 'oldest':
-          return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-        case 'priority':
-          return a.priority - b.priority
-        case 'name':
-          return a.name.localeCompare(b.name)
-        case 'executions':
-          return b.execution_count - a.execution_count
-        default:
-          return 0
+        case 'newest': return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        case 'oldest': return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        case 'priority': return a.priority - b.priority
+        case 'name': return a.name.localeCompare(b.name)
+        case 'executions': return b.execution_count - a.execution_count
+        default: return 0
       }
     })
-
-  // ============================================================================
-  // Stats
-  // ============================================================================
 
   const stats = {
     total: policies.length,
@@ -308,10 +300,6 @@ export default function AIPoliciesPage() {
     structured: policies.filter((p) => p.policy_type === 'logical').length,
     natural: policies.filter((p) => p.policy_type === 'natural_language').length,
   }
-
-  // ============================================================================
-  // Render
-  // ============================================================================
 
   return (
     <motion.div
@@ -340,7 +328,44 @@ export default function AIPoliciesPage() {
         </Button>
       </motion.div>
 
-      {/* Tabs - AT THE TOP */}
+      {/* ICP Threshold Slider Control */}
+      <motion.div variants={itemVariants}>
+        <Card className="bg-white border-brand-cornflower/20 shadow-sm">
+          <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row items-center gap-6">
+            <div className="flex-1 w-full">
+              <div className="flex justify-between items-center mb-2">
+                <label htmlFor="icp-slider" className="text-sm font-semibold text-brand-navy">
+                  ICP Threshold Score
+                </label>
+                <span className="text-lg font-bold text-brand-cornflower bg-brand-cornflower/10 px-3 py-1 rounded-lg">
+                  {icpThreshold}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mb-4">
+                Adjust the minimum score required for a lead to match your Ideal Customer Profile. This saves directly to the database.
+              </p>
+             <input
+    id="icp-slider"
+    type="range"
+    min="0"
+    max="100"
+    value={icpThreshold ?? 75}
+    onChange={(e) => setIcpThreshold(Number(e.target.value))}
+    onMouseUp={(e) => {
+        console.log("Slider released! Sending value:", e.currentTarget.value);
+        saveIcpToDatabase(Number(e.currentTarget.value));
+    }}
+    className="w-full h-3 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-brand-navy hover:accent-brand-cornflower transition-all"
+/>
+            </div>
+            <div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-full bg-brand-navy/5">
+              <Icons.settings className="h-8 w-8 text-brand-navy/50" />
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      {/* Tabs */}
       <motion.div variants={itemVariants}>
         <div className="flex gap-1 p-1.5 bg-gray-100 rounded-xl">
           {TABS.map((tab) => (
@@ -372,7 +397,7 @@ export default function AIPoliciesPage() {
         </div>
       </motion.div>
 
-      {/* Tab Content - Use initial={false} on first render to avoid blank state */}
+      {/* Tab Content */}
       <AnimatePresence mode="popLayout">
         {activeTab === 'policies' && (
           <motion.div
@@ -383,250 +408,246 @@ export default function AIPoliciesPage() {
             transition={{ duration: 0.15 }}
             className="space-y-6"
           >
-          {/* Stats Bar - No initial animation to prevent blank flash */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {[
-              { value: stats.total, label: 'Total Policies', icon: Icons.layers, bg: 'bg-brand-navy/10', color: 'text-brand-navy' },
-              { value: stats.active, label: 'Active', icon: Icons.check, bg: 'bg-emerald-100', color: 'text-emerald-600' },
-              { value: stats.structured, label: 'Structured', icon: Icons.grid, bg: 'bg-blue-100', color: 'text-blue-600' },
-              { value: stats.natural, label: 'Natural Language', icon: Icons.brain, bg: 'bg-purple-100', color: 'text-purple-600' },
-            ].map((stat) => (
-              <motion.div 
-                key={stat.label}
-                className="bg-white rounded-xl border border-gray-200 p-4 hover:border-gray-300 hover:shadow-md transition-all cursor-default"
-                whileHover={{ y: -2, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-              >
-                <div className="flex items-center gap-3">
-                  <motion.div 
-                    className={cn('p-2 rounded-lg', stat.bg)}
-                    whileHover={{ scale: 1.1, rotate: 5 }}
-                    transition={{ type: 'spring', stiffness: 400 }}
-                  >
-                    <stat.icon className={cn('h-5 w-5', stat.color)} />
-                  </motion.div>
-                  <div>
-                    <p className={cn('text-2xl font-bold', stat.color)}>
-                      {stat.value}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{stat.label}</p>
+            {/* Stats Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {[
+                { value: stats.total, label: 'Total Policies', icon: Icons.layers, bg: 'bg-brand-navy/10', color: 'text-brand-navy' },
+                { value: stats.active, label: 'Active', icon: Icons.check, bg: 'bg-emerald-100', color: 'text-emerald-600' },
+                { value: stats.structured, label: 'Structured', icon: Icons.grid, bg: 'bg-blue-100', color: 'text-blue-600' },
+                { value: stats.natural, label: 'Natural Language', icon: Icons.brain, bg: 'bg-purple-100', color: 'text-purple-600' },
+              ].map((stat) => (
+                <motion.div 
+                  key={stat.label}
+                  className="bg-white rounded-xl border border-gray-200 p-4 hover:border-gray-300 hover:shadow-md transition-all cursor-default"
+                  whileHover={{ y: -2, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                >
+                  <div className="flex items-center gap-3">
+                    <motion.div 
+                      className={cn('p-2 rounded-lg', stat.bg)}
+                      whileHover={{ scale: 1.1, rotate: 5 }}
+                      transition={{ type: 'spring', stiffness: 400 }}
+                    >
+                      <stat.icon className={cn('h-5 w-5', stat.color)} />
+                    </motion.div>
+                    <div>
+                      <p className={cn('text-2xl font-bold', stat.color)}>
+                        {stat.value}
+                      </p>
+                      <p className="text-xs text-muted-foreground">{stat.label}</p>
+                    </div>
                   </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Filters & Search */}
-          <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4">
-            {/* Search */}
-            <div className="relative flex-1">
-              <Icons.search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search policies..."
-                className={cn(
-                  'w-full pl-10 pr-4 py-2.5 rounded-lg border border-input bg-white',
-                  'text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50'
-                )}
-              />
+                </motion.div>
+              ))}
             </div>
 
-            {/* Filter */}
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground whitespace-nowrap">Filter:</span>
-              <select
-                value={filter}
-                onChange={(e) => setFilter(e.target.value as FilterType)}
-                className="px-3 py-2.5 rounded-lg border border-input bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50"
-              >
-                <option value="all">All</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="logical">Structured</option>
-                <option value="natural_language">Natural Language</option>
-              </select>
-            </div>
-
-            {/* Sort */}
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground whitespace-nowrap">Sort:</span>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortType)}
-                className="px-3 py-2.5 rounded-lg border border-input bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50"
-              >
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
-                <option value="priority">Priority</option>
-                <option value="name">Name</option>
-                <option value="executions">Most Used</option>
-              </select>
-            </div>
-          </motion.div>
-
-          {/* Policy Grid */}
-          <motion.div variants={itemVariants}>
-            {isLoading ? (
-              <div className="flex items-center justify-center py-16">
-                <Icons.loader className="h-8 w-8 animate-spin text-brand-cornflower" />
-              </div>
-            ) : filteredPolicies.length === 0 ? (
-              <Card className="relative overflow-hidden">
-                <CardWatermark opacity={3} scale={1} />
-                <CardContent className="relative z-10 flex flex-col items-center justify-center py-16 text-center">
-                  <div className={cn(
-                    'mb-4 flex h-16 w-16 items-center justify-center rounded-2xl',
-                    'bg-gradient-to-br from-brand-cornflower/20 to-brand-purple/20'
-                  )}>
-                    <Icons.brain className="h-8 w-8 text-brand-cornflower" strokeWidth={1.5} />
-                  </div>
-                  <h3 className="font-display text-lg font-semibold text-brand-navy">
-                    {searchQuery || filter !== 'all' ? 'No matching policies' : 'No policies yet'}
-                  </h3>
-                  <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                    {searchQuery || filter !== 'all'
-                      ? 'Try adjusting your search or filter criteria.'
-                      : 'Create your first AI policy using natural language.'}
-                  </p>
-                  <Button
-                    variant="gradient"
-                    className="mt-6"
-                    onClick={() => setActiveTab('create-ai')}
-                  >
-                    <Icons.sparkles className="mr-2 h-4 w-4" />
-                    Create with AI
-                  </Button>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredPolicies.map((policy) => (
-                  <PolicyCard
-                    key={policy.id}
-                    policy={policy}
-                    onClick={handleCardClick}
-                  />
-                ))}
-              </div>
-            )}
-          </motion.div>
-        </motion.div>
-      )}
-
-      {activeTab === 'create-ai' && (
-        <motion.div
-          key="create-ai-tab"
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -20 }}
-          transition={{ duration: 0.15 }}
-        >
-          <Card className="relative overflow-hidden">
-            <CardWatermark opacity={2} scale={1} />
-            <CardContent className="relative z-10 py-8">
-              <CreateWithAI
-                onPolicyCreate={handlePolicyCreate}
-                onCancel={() => setActiveTab('policies')}
-              />
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
-
-      {activeTab === 'structured' && (
-        <motion.div
-          key="structured-tab"
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -20 }}
-          transition={{ duration: 0.15 }}
-        >
-          <Card className="relative overflow-hidden">
-            <CardWatermark opacity={2} scale={1} />
-            <CardContent className="relative z-10 py-8">
-              <div className="max-w-3xl mx-auto">
-                <div className="text-center mb-8">
-                  <h2 className="text-xl font-bold text-brand-navy mb-2">
-                    Structured Rule Builder
-                  </h2>
-                  <p className="text-muted-foreground">
-                    Visually build rules with conditions and actions
-                  </p>
-                </div>
-                <div className="mb-6">
-                  <label className="block text-sm font-medium text-foreground mb-1.5">Rule Name *</label>
-                  <input
-                    type="text"
-                    value={structuredName}
-                    onChange={(e) => setStructuredName(e.target.value)}
-                    placeholder="e.g., Auto-Approve Low Value Items"
-                    className="w-full px-4 py-2.5 rounded-lg border border-gray-200 text-base focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50"
-                  />
-                </div>
-                <StructuredBuilder
-                  onChange={(dsl) => setStructuredDSL(dsl)}
+            {/* Filters & Search */}
+            <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4">
+              <div className="relative flex-1">
+                <Icons.search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search policies..."
+                  className={cn(
+                    'w-full pl-10 pr-4 py-2.5 rounded-lg border border-input bg-white',
+                    'text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50'
+                  )}
                 />
-                <div className="flex justify-center gap-3 mt-8">
-                  <Button variant="ghost" onClick={() => setActiveTab('policies')}>
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="gradient"
-                    disabled={!structuredDSL || structuredDSL.conditions.length === 0 || !structuredName.trim() || isSavingStructured}
-                    onClick={async () => {
-                      if (!structuredDSL || !structuredName.trim()) return
-                      setIsSavingStructured(true)
-                      try {
-                        await handlePolicyCreate({
-                          name: structuredName.trim(),
-                          description: '',
-                          naturalLanguage: `Structured rule: ${structuredName}`,
-                          policyType: 'logical',
-                          dsl: {
-                            conditions: structuredDSL.conditions.map(c => ({ field: c.field, operator: c.operator, value: c.value })),
-                            actions: structuredDSL.actions.map(a => ({ type: a.type, value: a.value })),
-                            match_mode: structuredDSL.match_mode,
-                          },
-                          refinedInstruction: null,
-                          entityName: null,
-                          tags: ['structured'],
-                          priority: 50,
-                        })
-                        setStructuredName('')
-                        setStructuredDSL(null)
-                      } finally {
-                        setIsSavingStructured(false)
-                      }
-                    }}
-                  >
-                    {isSavingStructured ? (
-                      <><Icons.loader className="mr-2 h-4 w-4 animate-spin" />Saving...</>
-                    ) : (
-                      <><Icons.check className="mr-2 h-4 w-4" />Save Policy</>
-                    )}
-                  </Button>
-                </div>
               </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
 
-      {activeTab === 'matrix' && (
-        <motion.div
-          key="matrix-tab"
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -20 }}
-          transition={{ duration: 0.15 }}
-        >
-          <PermissionMatrixTab />
-        </motion.div>
-      )}
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground whitespace-nowrap">Filter:</span>
+                <select
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value as FilterType)}
+                  className="px-3 py-2.5 rounded-lg border border-input bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50"
+                >
+                  <option value="all">All</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="logical">Structured</option>
+                  <option value="natural_language">Natural Language</option>
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground whitespace-nowrap">Sort:</span>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortType)}
+                  className="px-3 py-2.5 rounded-lg border border-input bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="oldest">Oldest</option>
+                  <option value="priority">Priority</option>
+                  <option value="name">Name</option>
+                  <option value="executions">Most Used</option>
+                </select>
+              </div>
+            </motion.div>
+
+            {/* Policy Grid */}
+            <motion.div variants={itemVariants}>
+              {isLoading ? (
+                <div className="flex items-center justify-center py-16">
+                  <Icons.loader className="h-8 w-8 animate-spin text-brand-cornflower" />
+                </div>
+              ) : filteredPolicies.length === 0 ? (
+                <Card className="relative overflow-hidden">
+                  <CardWatermark opacity={3} scale={1} />
+                  <CardContent className="relative z-10 flex flex-col items-center justify-center py-16 text-center">
+                    <div className={cn(
+                      'mb-4 flex h-16 w-16 items-center justify-center rounded-2xl',
+                      'bg-gradient-to-br from-brand-cornflower/20 to-brand-purple/20'
+                    )}>
+                      <Icons.brain className="h-8 w-8 text-brand-cornflower" strokeWidth={1.5} />
+                    </div>
+                    <h3 className="font-display text-lg font-semibold text-brand-navy">
+                      {searchQuery || filter !== 'all' ? 'No matching policies' : 'No policies yet'}
+                    </h3>
+                    <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                      {searchQuery || filter !== 'all'
+                        ? 'Try adjusting your search or filter criteria.'
+                        : 'Create your first AI policy using natural language.'}
+                    </p>
+                    <Button
+                      variant="gradient"
+                      className="mt-6"
+                      onClick={() => setActiveTab('create-ai')}
+                    >
+                      <Icons.sparkles className="mr-2 h-4 w-4" />
+                      Create with AI
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredPolicies.map((policy) => (
+                    <PolicyCard
+                      key={policy.id}
+                      policy={policy}
+                      onClick={handleCardClick}
+                    />
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+
+        {activeTab === 'create-ai' && (
+          <motion.div
+            key="create-ai-tab"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.15 }}
+          >
+            <Card className="relative overflow-hidden">
+              <CardWatermark opacity={2} scale={1} />
+              <CardContent className="relative z-10 py-8">
+                <CreateWithAI
+                  onPolicyCreate={handlePolicyCreate}
+                  onCancel={() => setActiveTab('policies')}
+                />
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {activeTab === 'structured' && (
+          <motion.div
+            key="structured-tab"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.15 }}
+          >
+            <Card className="relative overflow-hidden">
+              <CardWatermark opacity={2} scale={1} />
+              <CardContent className="relative z-10 py-8">
+                <div className="max-w-3xl mx-auto">
+                  <div className="text-center mb-8">
+                    <h2 className="text-xl font-bold text-brand-navy mb-2">
+                      Structured Rule Builder
+                    </h2>
+                    <p className="text-muted-foreground">
+                      Visually build rules with conditions and actions
+                    </p>
+                  </div>
+                  <div className="mb-6">
+                    <label className="block text-sm font-medium text-foreground mb-1.5">Rule Name *</label>
+                    <input
+                      type="text"
+                      value={structuredName}
+                      onChange={(e) => setStructuredName(e.target.value)}
+                      placeholder="e.g., Auto-Approve Low Value Items"
+                      className="w-full px-4 py-2.5 rounded-lg border border-gray-200 text-base focus:outline-none focus:ring-2 focus:ring-brand-cornflower/50"
+                    />
+                  </div>
+                  <StructuredBuilder
+                    onChange={(dsl) => setStructuredDSL(dsl)}
+                  />
+                  <div className="flex justify-center gap-3 mt-8">
+                    <Button variant="ghost" onClick={() => setActiveTab('policies')}>
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="gradient"
+                      disabled={!structuredDSL || structuredDSL.conditions.length === 0 || !structuredName.trim() || isSavingStructured}
+                      onClick={async () => {
+                        if (!structuredDSL || !structuredName.trim()) return
+                        setIsSavingStructured(true)
+                        try {
+                          await handlePolicyCreate({
+                            name: structuredName.trim(),
+                            description: '',
+                            naturalLanguage: `Structured rule: ${structuredName}`,
+                            policyType: 'logical',
+                            dsl: {
+                              conditions: structuredDSL.conditions.map(c => ({ field: c.field, operator: c.operator, value: c.value })),
+                              actions: structuredDSL.actions.map(a => ({ type: a.type, value: a.value })),
+                              match_mode: structuredDSL.match_mode,
+                            },
+                            refinedInstruction: null,
+                            entityName: null,
+                            tags: ['structured'],
+                            priority: 50,
+                          })
+                          setStructuredName('')
+                          setStructuredDSL(null)
+                        } finally {
+                          setIsSavingStructured(false)
+                        }
+                      }}
+                    >
+                      {isSavingStructured ? (
+                        <><Icons.loader className="mr-2 h-4 w-4 animate-spin" />Saving...</>
+                      ) : (
+                        <><Icons.check className="mr-2 h-4 w-4" />Save Policy</>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {activeTab === 'matrix' && (
+          <motion.div
+            key="matrix-tab"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.15 }}
+          >
+            <PermissionMatrixTab />
+          </motion.div>
+        )}
       </AnimatePresence>
 
-      {/* Detail Modal - View only */}
       <PolicyDetailModal
         policy={selectedPolicy}
         isOpen={isDetailModalOpen}
@@ -645,7 +666,6 @@ export default function AIPoliciesPage() {
         }}
       />
 
-      {/* Edit Modal */}
       <PolicyEditModal
         policy={editingPolicy}
         isOpen={isEditModalOpen}

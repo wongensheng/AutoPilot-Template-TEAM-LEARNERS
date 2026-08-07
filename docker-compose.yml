@@ -32,7 +32,7 @@ services:
       - ./alembic.ini:/app/alembic.ini
       - document_storage:/app/document_storage
     ports:
-      - "127.0.0.1:8001:8000"
+      - "127.0.0.1:8002:8000"
     environment:
       - APP_ENV=${APP_ENV:-development}
       - AUTH_BYPASS=${AUTH_BYPASS:-true}
