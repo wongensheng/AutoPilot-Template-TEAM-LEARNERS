@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
   Card,
@@ -10,7 +11,6 @@ import {
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Icons } from '@/components/ui/icons'
-import { cn } from '@/lib/utils'
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -25,89 +25,65 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 }
 
-// Sample workbench tools
-const tools = [
-  {
-    id: 'ai-assistant',
-    title: 'AI Assistant',
-    description: 'Chat with your AI assistant for help with tasks',
-    icon: Icons.sparkles,
-    color: 'bg-gradient-to-br from-brand-navy to-brand-purple',
-    status: 'available',
-  },
-  {
-    id: 'automation',
-    title: 'Automation Builder',
-    description: 'Create and manage automated workflows',
-    icon: Icons.zap,
-    color: 'bg-gradient-to-br from-brand-cornflower to-brand-purple',
-    status: 'available',
-  },
-  {
-    id: 'analytics',
-    title: 'Analytics Dashboard',
-    description: 'View detailed analytics and reports',
-    icon: Icons.activity,
-    color: 'bg-gradient-to-br from-emerald-500 to-emerald-600',
-    status: 'coming-soon',
-  },
-  {
-    id: 'integrations',
-    title: 'Integrations',
-    description: 'Connect with third-party services',
-    icon: Icons.share,
-    color: 'bg-gradient-to-br from-amber-500 to-orange-500',
-    status: 'coming-soon',
-  },
-]
-
-function ToolCard({ tool }: { tool: (typeof tools)[0] }) {
-  const Icon = tool.icon
-  const isComingSoon = tool.status === 'coming-soon'
-
-  return (
-    <motion.div variants={itemVariants}>
-      <Card
-        className={cn(
-          'h-full cursor-pointer transition-all duration-300',
-          isComingSoon && 'opacity-60'
-        )}
-      >
-        <CardHeader>
-          <div className='flex items-start justify-between'>
-            <div
-              className={cn(
-                'flex h-12 w-12 items-center justify-center rounded-xl text-white',
-                tool.color
-              )}
-            >
-              <Icon className='h-6 w-6' strokeWidth={1.5} />
-            </div>
-            {isComingSoon && (
-              <span className='rounded-full bg-muted px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-brand-muted'>
-                Coming Soon
-              </span>
-            )}
-          </div>
-          <CardTitle className='mt-4'>{tool.title}</CardTitle>
-          <CardDescription>{tool.description}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button
-            variant={isComingSoon ? 'outline' : 'default'}
-            className='w-full'
-            disabled={isComingSoon}
-          >
-            {isComingSoon ? 'Notify Me' : 'Open Tool'}
-            {!isComingSoon && <Icons.arrowRight className='ml-2 h-4 w-4' />}
-          </Button>
-        </CardContent>
-      </Card>
-    </motion.div>
-  )
+// Define the shape of the data coming from FastAPI
+interface Exception {
+  id: number | string;
+  lead_name: string;
+  company_name: string;
+  reason: string;
+  status: string;
+  created_at: string;
 }
 
 export default function WorkbenchPage() {
+  const [exceptions, setExceptions] = useState<Exception[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const fetchExceptions = async () => {
+    try {
+      // Added a timestamp parameter and 'no-store' to aggressively bypass all browser caching
+      const response = await fetch(`http://localhost:8000/api/exceptions?t=${new Date().getTime()}`, {
+        cache: 'no-store'
+      })
+      const data = await response.json()
+      
+      // Print exactly what the backend sends us to your browser console
+      console.log("DATA RECEIVED FROM BACKEND:", data)
+      
+      // Robust mapping
+      const realData = data.data || data.queue || data.exceptions || (Array.isArray(data) ? data : [])
+      setExceptions(realData)
+    } catch (error) {
+      console.error('Error fetching exceptions:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchExceptions()
+    // Poll every 5 seconds for the live demo effect
+    const interval = setInterval(fetchExceptions, 5000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const handleResolve = async (id: number | string, action: string) => {
+    try {
+      const response = await fetch(`http://localhost:8000/api/exceptions/${id}/resolve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      })
+      
+      if (response.ok) {
+        // Instantly refresh the table to show the lead was removed and pushed to the Dashboard
+        fetchExceptions()
+      }
+    } catch (error) {
+      console.error(`Error resolving exception ${id}:`, error)
+    }
+  }
+
   return (
     <motion.div
       className='space-y-8'
@@ -117,51 +93,80 @@ export default function WorkbenchPage() {
     >
       {/* Header */}
       <motion.div variants={itemVariants}>
-        <h1 className='text-display-3 font-bold tracking-tight text-brand-navy'>
-          Workbench
+        <h1 className='text-display-3 font-bold tracking-tight text-brand-navy dark:text-white'>
+          Exception Workbench
         </h1>
         <p className='mt-2 text-lg text-muted-foreground'>
-          Access your AI tools and automation workflows.
+          Human-in-the-loop queue for strategic holds and compliance overrides.
         </p>
       </motion.div>
 
-      {/* Tools Grid */}
-      <div className='grid gap-6 sm:grid-cols-2 lg:grid-cols-4'>
-        {tools.map((tool) => (
-          <ToolCard key={tool.id} tool={tool} />
-        ))}
-      </div>
-
-      {/* Quick Actions */}
+      {/* Exceptions Table */}
       <motion.div variants={itemVariants}>
-        <Card>
-          <CardHeader>
-            <CardTitle className='flex items-center gap-2'>
-              <Icons.zap className='h-5 w-5 text-brand-cornflower' />
-              Quick Actions
+        <Card className="shadow-lg overflow-hidden border-orange-500/30">
+          <CardHeader className="bg-slate-50 dark:bg-slate-900/50 border-b border-border">
+            <CardTitle className='flex items-center gap-2 text-orange-600 dark:text-orange-400'>
+              <Icons.alertCircle className='h-5 w-5' />
+              Quarantined Leads
             </CardTitle>
             <CardDescription>
-              Frequently used actions for faster access
+              Leads halted by deterministic policy gates. Review and approve to force SQL write-back.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className='flex flex-wrap gap-3'>
-              <Button variant='outline' size='sm'>
-                <Icons.plus className='mr-2 h-4 w-4' />
-                New Task
-              </Button>
-              <Button variant='outline' size='sm'>
-                <Icons.fileText className='mr-2 h-4 w-4' />
-                Generate Report
-              </Button>
-              <Button variant='outline' size='sm'>
-                <Icons.mail className='mr-2 h-4 w-4' />
-                Send Notification
-              </Button>
-              <Button variant='outline' size='sm'>
-                <Icons.download className='mr-2 h-4 w-4' />
-                Export Data
-              </Button>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-muted/50 text-muted-foreground uppercase font-semibold text-xs tracking-wider">
+                  <tr>
+                    <th className="px-6 py-4">Lead Name</th>
+                    <th className="px-6 py-4">Company</th>
+                    <th className="px-6 py-4">System Halt Reason</th>
+                    <th className="px-6 py-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {loading && exceptions.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-6 py-12 text-center text-muted-foreground font-medium animate-pulse">
+                        Loading exception queue...
+                      </td>
+                    </tr>
+                  ) : exceptions.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-6 py-12">
+                        <div className="flex flex-col items-center justify-center text-muted-foreground font-medium">
+                          <div className="mb-3 rounded-full bg-emerald-100 p-3">
+                            <Icons.check className="h-6 w-6 text-emerald-500" />
+                          </div>
+                          No pending exceptions. The pipeline is clear.
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    exceptions.map((exc) => (
+                      <tr key={exc.id} className="hover:bg-muted/50 transition-colors">
+                        <td className="px-6 py-4 font-medium">{exc.lead_name || 'Unknown Lead'}</td>
+                        <td className="px-6 py-4 text-muted-foreground">{exc.company_name || 'Unknown Company'}</td>
+                        <td className="px-6 py-4">
+                          <span className="inline-flex items-center rounded-md bg-orange-500/10 px-2 py-1 text-xs font-medium text-orange-600 dark:text-orange-400 ring-1 ring-inset ring-orange-500/20">
+                            {exc.reason || 'Flagged for compliance review'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <Button 
+                            onClick={() => handleResolve(exc.id, 'approve')}
+                            size="sm"
+                            className="bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition-all"
+                          >
+                            <Icons.check className="mr-2 h-4 w-4" />
+                            Override & Approve
+                          </Button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </CardContent>
         </Card>

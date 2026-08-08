@@ -13,7 +13,7 @@ import { PatternCluster, type Pattern } from '@/components/ai/insights/PatternCl
 import { ActionCard, type ActionItem } from '@/components/ai/insights/ActionCard'
 
 // ============================================================================
-// Demo Data — Replace with your own API integration
+// Fallback Data (Customized for Sales Intelligence & Lead Routing)
 // ============================================================================
 
 const DEMO_INSIGHTS: Insight[] = [
@@ -21,11 +21,11 @@ const DEMO_INSIGHTS: Insight[] = [
     id: 'demo-insight-001',
     type: 'pattern',
     severity: 'info',
-    title: 'Peak Usage Pattern Detected',
-    description: 'Most user activity occurs between 9 AM and 11 AM on weekdays. Tuesday shows 23% higher engagement than other days.',
-    data: { peak_hours: '9:00 - 11:00', peak_day: 'Tuesday', avg_daily_sessions: 156, tuesday_increase: '23%' },
-    suggested_action: 'Schedule system maintenance outside peak hours (before 8 AM or after 6 PM)',
-    action_type: 'schedule_maintenance',
+    title: 'Peak Inbound Lead Velocity',
+    description: 'Most high-ICP leads are captured between 9 AM and 11 AM on Tuesdays. Speed-to-lead drops by 45% during this window.',
+    data: { peak_hours: '9:00 - 11:00', peak_day: 'Tuesday', avg_inbound_volume: 156, sla_drop: '45%' },
+    suggested_action: 'Temporarily increase SDR round-robin capacity during Tuesday mornings.',
+    action_type: 'investigate',
     confidence: 0.92,
     created_at: new Date(Date.now() - 2 * 3600000).toISOString(),
     is_demo: true,
@@ -34,10 +34,10 @@ const DEMO_INSIGHTS: Insight[] = [
     id: 'demo-insight-002',
     type: 'anomaly',
     severity: 'warning',
-    title: 'Unusual API Activity Spike',
-    description: 'API requests spiked 340% at 3:15 AM, significantly outside normal usage patterns. Source traced to 3 IP addresses.',
-    data: { spike_time: '03:15 AM', normal_avg_requests: 45, spike_requests: 198, increase_percent: '340%', source_ips: 3 },
-    suggested_action: 'Review API access logs and verify source IP addresses',
+    title: 'Speed-to-Lead SLA Breach',
+    description: 'Response times for the Enterprise AE queue spiked to 14.5 minutes, violating the 5-minute SLA threshold for ACV > $50k.',
+    data: { breach_time: '03:15 PM', target_sla: '5 mins', actual_sla: '14.5 mins', impacted_leads: 12 },
+    suggested_action: 'Investigate Enterprise AE queue availability and routing logic.',
     action_type: 'investigate',
     confidence: 0.95,
     created_at: new Date(Date.now() - 6 * 3600000).toISOString(),
@@ -47,10 +47,10 @@ const DEMO_INSIGHTS: Insight[] = [
     id: 'demo-insight-003',
     type: 'recommendation',
     severity: 'info',
-    title: 'Policy Optimization Opportunity',
-    description: '23 transactions were manually reviewed that match the Auto-Approve Low Value policy criteria. Creating a supporting policy could save ~3.5 hours per week.',
-    data: { manual_reviews: 23, matching_criteria: 'amount < $50, status = pending', potential_savings_hours: 3.5 },
-    suggested_action: 'Create a complementary policy for amounts under $50',
+    title: 'Routing Policy Optimization',
+    description: '34 leads from "TechCorp" were manually re-routed to the Enterprise queue this week. Creating a dedicated routing policy could automate this.',
+    data: { manual_reroutes: 34, account: 'TechCorp', potential_time_saved: '2.5 hours' },
+    suggested_action: 'Create an automatic account-based routing policy for TechCorp.',
     action_type: 'create_policy',
     confidence: 0.88,
     created_at: new Date(Date.now() - 12 * 3600000).toISOString(),
@@ -60,10 +60,10 @@ const DEMO_INSIGHTS: Insight[] = [
     id: 'demo-insight-004',
     type: 'anomaly',
     severity: 'warning',
-    title: 'Duplicate Transaction Detected',
-    description: 'Two transactions with identical amounts, timestamps, and vendor details submitted within 2 seconds. Potential duplicate entry.',
-    data: { transaction_1_id: 'TXN-2024-001234', transaction_2_id: 'TXN-2024-001235', amount: 4750.0, vendor: 'TechSupply Inc', time_difference_seconds: 1.8 },
-    suggested_action: 'Review and potentially void duplicate transaction',
+    title: 'Competitor Domain Influx',
+    description: 'Detected a 300% spike in inbound leads using known competitor email domains attempting to access pricing gated content.',
+    data: { competitor_leads: 45, normal_avg: 12, top_domain: '@competitor.com', time_window: 'Last 24h' },
+    suggested_action: 'Review exception workbench and update competitor blocking policy.',
     action_type: 'review_duplicate',
     confidence: 0.97,
     created_at: new Date(Date.now() - 30 * 60000).toISOString(),
@@ -72,16 +72,16 @@ const DEMO_INSIGHTS: Insight[] = [
 ]
 
 const DEMO_PATTERNS: Pattern[] = [
-  { name: 'Peak Business Hours', frequency: 'daily', confidence: 0.92, sample_size: 2500, description: 'Activity peaks between 9-11 AM and 2-4 PM on weekdays', is_demo: true },
-  { name: 'Weekend Activity Drop', frequency: 'weekly', confidence: 0.96, sample_size: 8400, description: 'Weekend activity drops to 12% of weekday average', is_demo: true },
-  { name: 'Month-End Surge', frequency: 'monthly', confidence: 0.89, sample_size: 15000, description: 'Last 3 days of month show 45% higher transaction volume', is_demo: true },
-  { name: 'Vendor Preference Clustering', frequency: 'ongoing', confidence: 0.78, sample_size: 1200, description: 'Top 5 vendors account for 67% of all transactions', is_demo: true },
+  { name: 'Tuesday Morning Inbound Surges', frequency: 'weekly', confidence: 0.92, sample_size: 2500, description: 'Highest volume of ICP-qualified leads arrive Tuesday 9-11 AM', is_demo: true },
+  { name: 'Enterprise AE Conversion', frequency: 'monthly', confidence: 0.96, sample_size: 840, description: 'Leads routed within 2 minutes convert at 3x the baseline rate', is_demo: true },
+  { name: 'Competitor Domain Attempts', frequency: 'ongoing', confidence: 0.89, sample_size: 150, description: 'Consistent attempts from competitor domains to access gated IP', is_demo: true },
+  { name: 'SDR Queue Bottlenecks', frequency: 'daily', confidence: 0.78, sample_size: 1200, description: 'SDR round-robin routing slows down significantly post-lunch', is_demo: true },
 ]
 
 const DEMO_ACTIONS: ActionItem[] = [
-  { title: 'Create policy for sub-$50 auto-approval', priority: 'high', estimated_impact: 'Save 3.5 hours/week', action_type: 'create_policy', action_config: { template: 'auto_approve', threshold: 50 }, is_demo: true },
-  { title: 'Investigate 3 AM API spike', priority: 'high', estimated_impact: 'Security improvement', action_type: 'investigate', action_config: { log_type: 'api_access', time_range: '02:00-04:00' }, is_demo: true },
-  { title: 'Review duplicate transaction pair', priority: 'critical', estimated_impact: 'Prevent $4,750 overpayment', action_type: 'review_transaction', action_config: { transaction_ids: ['TXN-2024-001234', 'TXN-2024-001235'] }, is_demo: true },
+  { title: 'Create policy for TechCorp VIP routing', priority: 'high', estimated_impact: 'Save 2.5 hours/week', action_type: 'create_policy', action_config: { template: 'account_routing', account: 'TechCorp' }, is_demo: true },
+  { title: 'Investigate Enterprise AE SLA breaches', priority: 'critical', estimated_impact: 'Improve VIP conversion rates', action_type: 'investigate', action_config: { queue: 'enterprise_ae', time_range: '12:00-16:00' }, is_demo: true },
+  { title: 'Review competitor spam leads', priority: 'high', estimated_impact: 'Protect pricing IP', action_type: 'review_transaction', action_config: { filter: 'competitor_domains' }, is_demo: true },
 ]
 
 interface _InsightsResponse {
@@ -127,13 +127,28 @@ export default function AIInsightsPage() {
 
   const fetchInsights = useCallback(async () => {
     setIsLoading(true)
-    // Simulate loading — replace with real API call
-    setTimeout(() => {
+    try {
+      const response = await fetch('http://localhost:8000/api/insights')
+      if (response.ok) {
+        const data = await response.json()
+        setInsights(data.insights || [])
+        setPatterns(data.patterns || [])
+        setActions(data.actions || [])
+      } else {
+        // Safe fallback if endpoint returns 404/500
+        setInsights(DEMO_INSIGHTS)
+        setPatterns(DEMO_PATTERNS)
+        setActions(DEMO_ACTIONS)
+      }
+    } catch (error) {
+      console.error("Failed to connect to insights API:", error)
+      // Safe fallback if backend is totally unreachable
       setInsights(DEMO_INSIGHTS)
       setPatterns(DEMO_PATTERNS)
       setActions(DEMO_ACTIONS)
+    } finally {
       setIsLoading(false)
-    }, 300)
+    }
   }, [])
 
   useEffect(() => {
@@ -142,13 +157,30 @@ export default function AIInsightsPage() {
 
   const handleAnalyze = async () => {
     setIsAnalyzing(true)
-    // Simulate analysis — replace with real API call
-    setTimeout(() => {
+    try {
+      // Endpoint to trigger a fresh AI analysis loop
+      const response = await fetch('http://localhost:8000/api/insights/analyze', { 
+        method: 'POST' 
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setInsights(data.insights || [])
+        setPatterns(data.patterns || [])
+        setActions(data.actions || [])
+      } else {
+        // Fallback for visual feedback if endpoint isn't ready
+        setInsights(DEMO_INSIGHTS)
+        setPatterns(DEMO_PATTERNS)
+        setActions(DEMO_ACTIONS)
+      }
+    } catch (error) {
+      console.error("Failed to trigger analysis:", error)
       setInsights(DEMO_INSIGHTS)
       setPatterns(DEMO_PATTERNS)
       setActions(DEMO_ACTIONS)
+    } finally {
       setIsAnalyzing(false)
-    }, 1500)
+    }
   }
 
   const handleInsightAction = useCallback(async (insight: Insight) => {
@@ -446,4 +478,3 @@ export default function AIInsightsPage() {
     </motion.div>
   )
 }
-

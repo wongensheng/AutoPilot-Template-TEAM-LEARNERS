@@ -15,103 +15,118 @@ import { PermissionMatrixTab } from '@/components/ai/policies/PermissionMatrixTa
 import { StructuredBuilder } from '@/components/ai/policies/StructuredBuilder'
 
 // ============================================================================
-// Demo Data
+// Demo Data (Customized for Sales Intelligence & Lead Routing)
 // ============================================================================
 const DEMO_POLICIES: Policy[] = [
   {
-    id: 'demo-001',
-    name: 'Auto-Approve Low Value Invoices',
-    description: 'Automatically approve invoices under $500 from approved vendors.',
-    natural_language: 'If an invoice total is less than $500 and the vendor is in our approved vendor list, automatically approve for payment without requiring manual review.',
-    summary: 'Auto-approves low-value invoices from trusted vendors to reduce manual workload.',
+    id: 'policy-comp-001',
+    name: 'PDPA & GDPR Consent Gate',
+    description: 'Halt lead processing if explicit marketing opt-in consent is missing.',
+    natural_language: 'If a lead has not explicitly opted in for marketing communications, flag as a strict compliance risk and route immediately to the exception workbench.',
+    summary: 'Enforces strict data privacy compliance before executing SQL write-backs.',
     policy_type: 'logical',
-    dsl: { conditions: [{ field: 'amount', operator: 'less_than', value: '500' }, { field: 'vendor_status', operator: 'equals', value: 'approved' }], actions: [{ type: 'auto_approve' }], match_mode: 'all' },
+    dsl: { 
+      conditions: [{ field: 'opt_in_status', operator: 'equals', value: 'false' }], 
+      actions: [{ type: 'halt_and_quarantine' }], 
+      match_mode: 'all' 
+    },
     refined_instruction: null,
-    ai_instruction: 'WHEN amount < 500 AND vendor_status = approved THEN auto_approve',
-    entity_name: 'invoice',
+    ai_instruction: 'WHEN opt_in_status = false THEN halt_and_quarantine',
+    entity_name: 'lead',
     is_active: true,
-    priority: 10,
-    tags: ['finance', 'auto-approve', 'demo'],
-    execution_count: 120,
-    last_executed_at: new Date().toISOString(),
-    created_at: new Date(Date.now() - 30 * 86400000).toISOString(),
+    priority: 1,
+    tags: ['compliance', 'pdpa', 'legal'],
+    execution_count: 342,
+    last_executed_at: new Date(Date.now() - 15 * 60000).toISOString(),
+    created_at: new Date(Date.now() - 60 * 86400000).toISOString(),
     updated_at: new Date(Date.now() - 2 * 3600000).toISOString(),
   },
   {
-    id: 'demo-002',
-    name: 'CFO Approval for Large Transactions',
-    description: 'Require CFO approval for any transaction exceeding $50,000.',
-    natural_language: 'Any transaction or purchase order exceeding $50,000 must be reviewed and approved by the CFO before processing.',
-    summary: 'Enforces executive approval on high-value transactions.',
-    policy_type: 'logical',
-    dsl: { conditions: [{ field: 'amount', operator: 'greater_than', value: '50000' }], actions: [{ type: 'require_approval', value: 'CFO' }], match_mode: 'all' },
-    refined_instruction: null,
-    ai_instruction: 'WHEN amount > 50000 THEN require_approval(CFO)',
-    entity_name: 'transaction',
+    id: 'policy-rout-002',
+    name: 'Enterprise AE Lead Routing',
+    description: 'Route high-value targets (ACV > $50,000) directly to Enterprise AEs.',
+    natural_language: 'If a lead has an Annual Contract Value exceeding $50,000 and matches our ICP threshold, assign them immediately to the Enterprise Account Executive queue.',
+    summary: 'Prioritizes high-value pipeline generation for top-tier sales reps.',
+    policy_type: 'natural_language',
+    dsl: null,
+    refined_instruction: 'On lead capture: if ACV > 50000 AND icp_fit_score >= 75, route to Enterprise AE queue.',
+    ai_instruction: 'On lead capture: if ACV > 50000 AND icp_fit_score >= 75, route to Enterprise AE queue.',
+    entity_name: 'lead',
     is_active: true,
     priority: 5,
-    tags: ['finance', 'escalation', 'demo'],
-    execution_count: 45,
-    last_executed_at: new Date(Date.now() - 3600000).toISOString(),
-    created_at: new Date(Date.now() - 25 * 86400000).toISOString(),
-    updated_at: new Date(Date.now() - 4 * 3600000).toISOString(),
+    tags: ['routing', 'sales', 'enterprise'],
+    execution_count: 856,
+    last_executed_at: new Date(Date.now() - 5 * 60000).toISOString(),
+    created_at: new Date(Date.now() - 45 * 86400000).toISOString(),
+    updated_at: new Date(Date.now() - 24 * 3600000).toISOString(),
   },
   {
-    id: 'demo-003',
-    name: 'New Employee Onboarding Checklist',
-    description: 'Automatically assign onboarding steps when a new employee is created.',
-    natural_language: 'When a new employee record is created, automatically assign the standard onboarding checklist, notify their manager, and schedule the Day 1 orientation meeting.',
-    summary: 'Triggers automated onboarding workflow for new hires.',
-    policy_type: 'natural_language',
-    dsl: null,
-    refined_instruction: 'On new employee creation: assign onboarding checklist, notify manager, schedule Day 1 orientation.',
-    ai_instruction: 'On new employee creation: assign onboarding checklist, notify manager, schedule Day 1 orientation.',
-    entity_name: 'employee',
-    is_active: true,
-    priority: 15,
-    tags: ['hr', 'onboarding', 'demo'],
-    execution_count: 30,
-    last_executed_at: new Date(Date.now() - 2 * 3600000).toISOString(),
-    created_at: new Date(Date.now() - 20 * 86400000).toISOString(),
-    updated_at: new Date(Date.now() - 6 * 3600000).toISOString(),
-  },
-  {
-    id: 'demo-004',
-    name: 'Suspicious Login Alert',
-    description: 'Flag and alert on logins from new devices or unusual locations.',
-    natural_language: 'If a user logs in from a new device or from a country they have never logged in from before, flag the session for security review and send an alert to the user email.',
-    summary: 'Detects and alerts on anomalous login patterns for security.',
-    policy_type: 'natural_language',
-    dsl: null,
-    refined_instruction: 'On login: if device is new OR country is new, flag session for review, send email alert.',
-    ai_instruction: 'On login: if device is new OR country is new, flag session for review, send email alert.',
-    entity_name: 'session',
-    is_active: true,
-    priority: 1,
-    tags: ['security', 'alerting', 'demo'],
-    execution_count: 85,
-    last_executed_at: new Date(Date.now() - 30 * 60000).toISOString(),
-    created_at: new Date(Date.now() - 15 * 86400000).toISOString(),
-    updated_at: new Date(Date.now() - 8 * 3600000).toISOString(),
-  },
-  {
-    id: 'demo-005',
-    name: 'Enterprise Ticket Escalation',
-    description: 'Auto-escalate support tickets from high-value customers.',
-    natural_language: 'When a support ticket is created by an enterprise-tier customer or a customer with annual contract value over $100K, automatically escalate to Tier 2 support and set priority to high.',
-    summary: 'Ensures enterprise customers receive priority support.',
+    id: 'policy-data-003',
+    name: 'Global Deduplication Check',
+    description: 'Prevent database pollution by halting duplicate email entries.',
+    natural_language: 'Before writing a lead to the buying group table, check the existing SQL schema. If the email already exists, halt the operation and merge records.',
+    summary: 'Maintains zero database pollution by intercepting duplicate leads.',
     policy_type: 'logical',
-    dsl: { conditions: [{ field: 'customer_tier', operator: 'equals', value: 'enterprise' }], actions: [{ type: 'escalate', value: 'tier_2' }, { type: 'set_priority', value: 'high' }], match_mode: 'any' },
+    dsl: { 
+      conditions: [{ field: 'email_exists_in_db', operator: 'equals', value: 'true' }], 
+      actions: [{ type: 'halt_for_merge' }], 
+      match_mode: 'all' 
+    },
     refined_instruction: null,
-    ai_instruction: 'WHEN customer_tier = enterprise OR contract_value > 100000 THEN escalate(tier_2), set_priority(high)',
-    entity_name: 'ticket',
+    ai_instruction: 'WHEN email_exists_in_db = true THEN halt_for_merge',
+    entity_name: 'lead',
+    is_active: true,
+    priority: 2,
+    tags: ['data-integrity', 'dedupe'],
+    execution_count: 1205,
+    last_executed_at: new Date(Date.now() - 2 * 60000).toISOString(),
+    created_at: new Date(Date.now() - 90 * 86400000).toISOString(),
+    updated_at: new Date(Date.now() - 48 * 3600000).toISOString(),
+  },
+  {
+    id: 'policy-rout-004',
+    name: 'Competitor Domain Blocking',
+    description: 'Automatically disqualify leads registering with known competitor email domains.',
+    natural_language: 'If a lead registers using an email domain belonging to a direct competitor, automatically flag them as disqualified and do not route to sales.',
+    summary: 'Prevents IP leakage and wasted sales resources on competitors.',
+    policy_type: 'natural_language',
+    dsl: null,
+    refined_instruction: 'On lead capture: if email_domain IN competitor_list, update status to disqualified.',
+    ai_instruction: 'On lead capture: if email_domain IN competitor_list, update status to disqualified.',
+    entity_name: 'lead',
+    is_active: true,
+    priority: 3,
+    tags: ['security', 'disqualification'],
+    execution_count: 67,
+    last_executed_at: new Date(Date.now() - 4 * 3600000).toISOString(),
+    created_at: new Date(Date.now() - 30 * 86400000).toISOString(),
+    updated_at: new Date(Date.now() - 12 * 3600000).toISOString(),
+  },
+  {
+    id: 'policy-rout-005',
+    name: 'Mid-Market Velocity Routing',
+    description: 'Auto-assign standard leads to the round-robin SDR queue.',
+    natural_language: 'If a lead falls below the Enterprise ACV threshold but maintains a passing ICP score, drop them into the standard SDR round-robin for immediate outreach.',
+    summary: 'Ensures rapid response times for standard pipeline leads.',
+    policy_type: 'logical',
+    dsl: { 
+      conditions: [
+        { field: 'acv', operator: 'less_than', value: '50000' },
+        { field: 'icp_fit_score', operator: 'greater_than', value: '74' }
+      ], 
+      actions: [{ type: 'route_to_sdr_round_robin' }], 
+      match_mode: 'all' 
+    },
+    refined_instruction: null,
+    ai_instruction: 'WHEN acv < 50000 AND icp_fit_score > 74 THEN route_to_sdr_round_robin',
+    entity_name: 'lead',
     is_active: false,
-    priority: 8,
-    tags: ['support', 'escalation', 'demo'],
-    execution_count: 15,
-    last_executed_at: new Date(Date.now() - 12 * 3600000).toISOString(),
-    created_at: new Date(Date.now() - 10 * 86400000).toISOString(),
-    updated_at: new Date(Date.now() - 10 * 3600000).toISOString(),
+    priority: 10,
+    tags: ['routing', 'sales', 'velocity'],
+    execution_count: 0,
+    last_executed_at: null,
+    created_at: new Date(Date.now() - 5 * 86400000).toISOString(),
+    updated_at: new Date(Date.now() - 5 * 86400000).toISOString(),
   },
 ]
 
@@ -152,7 +167,7 @@ export default function AIPoliciesPage() {
   const [icpThreshold, setIcpThreshold] = useState(75)
 
   useEffect(() => {
-    fetch('http://localhost:8002/api/icp-config')
+    fetch('http://localhost:8000/api/icp-config')
       .then(res => res.json())
       .then(data => setIcpThreshold(data.threshold_score))
       .catch(err => console.error("Database connection failed:", err))
@@ -160,7 +175,7 @@ export default function AIPoliciesPage() {
 
   const saveIcpToDatabase = async (newValue: number) => {
     try {
-      await fetch('http://localhost:8002/api/icp-config', {
+      await fetch('http://localhost:8000/api/icp-config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ threshold_score: newValue })
@@ -190,7 +205,7 @@ export default function AIPoliciesPage() {
   const loadPolicies = useCallback(async () => {
     setIsLoading(true)
     try {
-      const response = await fetch('http://localhost:8002/api/policies')
+      const response = await fetch('http://localhost:8000/api/policies')
       if (response.ok) {
         const realData = await response.json()
         setPolicies(realData)
@@ -246,7 +261,7 @@ export default function AIPoliciesPage() {
       id: `user-${Date.now()}`,
       name: policyData.name,
       description: policyData.description,
-      natural_language: policyData.naturalLanguage,
+      naturalLanguage: policyData.naturalLanguage,
       summary: policyData.description,
       policy_type: policyData.policyType,
       dsl: policyData.dsl,
@@ -344,19 +359,19 @@ export default function AIPoliciesPage() {
               <p className="text-xs text-muted-foreground mb-4">
                 Adjust the minimum score required for a lead to match your Ideal Customer Profile. This saves directly to the database.
               </p>
-             <input
-    id="icp-slider"
-    type="range"
-    min="0"
-    max="100"
-    value={icpThreshold ?? 75}
-    onChange={(e) => setIcpThreshold(Number(e.target.value))}
-    onMouseUp={(e) => {
-        console.log("Slider released! Sending value:", e.currentTarget.value);
-        saveIcpToDatabase(Number(e.currentTarget.value));
-    }}
-    className="w-full h-3 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-brand-navy hover:accent-brand-cornflower transition-all"
-/>
+              <input
+                id="icp-slider"
+                type="range"
+                min="0"
+                max="100"
+                value={icpThreshold ?? 75}
+                onChange={(e) => setIcpThreshold(Number(e.target.value))}
+                onMouseUp={(e) => {
+                    console.log("Slider released! Sending value:", e.currentTarget.value);
+                    saveIcpToDatabase(Number(e.currentTarget.value));
+                }}
+                className="w-full h-3 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-brand-navy hover:accent-brand-cornflower transition-all"
+              />
             </div>
             <div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-full bg-brand-navy/5">
               <Icons.settings className="h-8 w-8 text-brand-navy/50" />
