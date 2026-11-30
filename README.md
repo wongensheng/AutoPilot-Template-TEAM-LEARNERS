@@ -1,367 +1,221 @@
-# 🚀 AutoPilot Template
+# ⚡ ZEROLAG
 
-Your AI Command Center starter kit for the AutoPilot Hackathon.
+**A bi-modal, fault-tolerant engine for revenue capture.**
 
-Build an intelligent, multi-agent command center that automates business processes with AI — while keeping humans in the loop for oversight and exception handling.
+![Placement](https://img.shields.io/badge/AutoPilot%20Asia%202026-2nd%20Place-silver)
+![Track](https://img.shields.io/badge/Track-Sales%20Intelligence-blue)
+![Backend](https://img.shields.io/badge/Backend-FastAPI-009688)
+![Frontend](https://img.shields.io/badge/Frontend-Next.js%2015-black)
+![Database](https://img.shields.io/badge/Database-PostgreSQL%2015-336791)
+![Orchestration](https://img.shields.io/badge/Orchestration-Supervity%20Auto-6b5ce7)
 
----
+### 🏆 2nd Place — AutoPilot Asia Hackathon 2026 · Round 2 · Track 04: Sales Intelligence
 
-## Prerequisites
+| Role | Name | Affiliation |
+|---|---|---|
+| 👨‍💻 Lead Engineer | Wong En Sheng | University of Malaya |
+| 👨‍💻 Co-Engineer | Howard Woon Hao Zhe | University of Malaya |
 
-Before you begin, make sure you have these installed on your machine:
-
-| Tool | macOS | Windows | Why you need it |
-|------|-------|---------|-----------------|
-| **Docker Desktop** | [Download for Mac](https://www.docker.com/products/docker-desktop/) | [Download for Windows](https://www.docker.com/products/docker-desktop/) | Runs all services (backend, frontend, database) in containers |
-| **Git** | Pre-installed or `brew install git` | [Download](https://git-scm.com/download/win) or `winget install Git.Git` | Clone the repository |
-
-> **Windows users:** Make sure WSL 2 is enabled (Docker Desktop will prompt you). If you see a WSL error, run `wsl --install` in PowerShell as Administrator and restart.
-
----
-
-## 🚀 Getting Started — Step by Step
-
-### Step 1: Clone the Repository
-
-**macOS (Terminal) / Windows (PowerShell / Git Bash):**
-```bash
-git clone <your-repo-url>
-cd AutoPilot-Template
-```
-
-### Step 2: Create Your Environment File
-
-**macOS / Linux:**
-```bash
-cp .env.example .env
-```
-
-**Windows (PowerShell):**
-```powershell
-Copy-Item .env.example .env
-```
-
-**Windows (Command Prompt):**
-```cmd
-copy .env.example .env
-```
-
-> The default `.env` works out of the box — `AUTH_BYPASS=true` means no external auth setup needed. The app starts with a "Dev User" session automatically.
-
-### Step 3: Start Docker Desktop
-
-1. Open **Docker Desktop** from your Applications (Mac) or Start Menu (Windows)
-2. Wait until the Docker icon in your system tray/menu bar shows **"Docker Desktop is running"**
-3. If this is your first time, Docker may take 1-2 minutes to initialize
-
-### Step 4: Start All Services
-
-**macOS / Linux (Terminal):**
-```bash
-make up
-```
-
-**Windows (PowerShell):**
-```powershell
-.\scripts\start.ps1
-```
-
-> This script clears WSL2 port conflicts, starts Docker, and verifies all services are reachable.
-> You can still use `docker compose up --build -d` directly, but the script handles a common Windows networking issue automatically.
-
-> First run takes 2-5 minutes to download images and build containers. Subsequent runs use cache and start in ~15 seconds.
-
-### Step 5: Verify Everything is Running
-
-**macOS / Linux:**
-```bash
-docker compose ps
-```
-
-**Windows (PowerShell):**
-```powershell
-docker compose ps
-```
-
-You should see 3 services with status `running` or `Up`:
-```
-NAME                              STATUS
-autopilot-template-postgres-1     running (healthy)
-autopilot-template-backend-1      running
-autopilot-template-frontend-1     running
-```
-
-### Step 6: Open Your Command Center
-
-| Service | URL | What it is |
-|---------|-----|------------|
-| 🖥️ **Dashboard** | [http://localhost:3001](http://localhost:3001) | Your Command Center UI |
-| ⚙️ **API Docs** | [http://localhost:8001/api/docs](http://localhost:8001/api/docs) | Backend Swagger documentation |
-| 🗄️ **Database** | `localhost:5432` | PostgreSQL (user: `user`, password: `password`) |
-
-**You should see the Command Center dashboard with:**
-- Stat cards showing AI activity metrics
-- An activity chart with weekly data
-- An AI Confidence indicator
-- The AI Manager button in the top header bar
+Pitched live to judges from **Daikin** and **AMD** as **Team Learners**.
 
 ---
 
-## 🛑 Stopping & Restarting
+## 🎯 The problem: the Inbound Paradox
 
-### Stop All Services
+Enterprise sales teams want to scale AI-driven outreach, but every inbound lead pipeline sits on a tension between two failure modes, and most tools only solve for one of them.
 
-**macOS / Linux:**
-```bash
-make down
+| ⚠️ Failure mode | What goes wrong |
+|---|---|
+| 🔇 **Signal noise / compute waste** | 45% of inbound traffic is duplicate data or unqualified noise — AI agents that blindly process it drain API budgets on leads that were never going anywhere. |
+| ⚖️ **Legal exposure** | Automated outreach with no native PDPA 2024 / GDPR checks creates enterprise liability that can run into the millions the moment a single mishandled lead gets flagged. |
+| 🧑‍💼 **Resource exhaustion** | SDRs end up doing manual filtering instead of closing revenue — the exact bottleneck that AI outreach was supposed to remove. |
+
+Scale the automation and you risk the liability. Add legal gates everywhere and you lose the speed.
+
+> **ZEROLAG's objective:** deploy a governed AI workforce that resolves buying groups and halts compliance violations in exactly **0.00 seconds** of human time, at **100% compliance**, with zero pipeline pollution.
+
+## 🏗️ The architecture: bi-modal, not single-layer
+
+ZEROLAG splits the problem into two cooperating layers instead of one monolithic agent.
+
+```mermaid
+flowchart LR
+    subgraph L1["☁️ Layer 1 — Execution Node (Supervity Auto)"]
+        direction LR
+        A["01 Identity<br/>Resolution"] --> B["02 Dedupe<br/>Engine"]
+        B --> C["03 Compliance<br/>Firewall"]
+        C --> D["04 Signal<br/>Scoring"]
+        D --> E["05 Payload<br/>Generation"]
+        B -.HALT.-> X[("🚫 Dropped /<br/>Quarantined")]
+        C -.HALT.-> X
+    end
+    subgraph L2["🖥️ Layer 2 — Governance Node (this repo)"]
+        direction LR
+        F["🎚️ Dynamic<br/>Thresholding"]
+        G["🗂️ Exception<br/>Workbench"]
+        H["📡 Telemetry<br/>& State"]
+    end
+    F -. live threshold .-> D
+    X --> G
+    E --> H
 ```
 
-**Windows (PowerShell):**
-```powershell
-docker compose down
+### ☁️ Layer 1 — The Execution Node (Supervity Auto, cloud)
+
+A Master Orchestrator triggers five specialized operators in sequence, each doing one job and one job only:
+
+| # | Operator | What it does |
+|:---:|---|---|
+| 01 | 🔍 Identity Resolution | Domain extraction and HubSpot account mapping |
+| 02 | 🧹 Dedupe Engine | Exact and fuzzy matching against a suppression list |
+| 03 | 🛡️ Compliance Firewall | PDPA 2024 and GDPR legal validation |
+| 04 | 📊 Signal Scoring | Firmographic ICP (Ideal Customer Profile) weighting |
+| 05 | ✉️ Payload Generation | VIP fast-track email drafting |
+
+> **🔑 The core differentiator — deterministic halt states.** Operators 02 and 03 are built as strict logic gates, not model judgment calls. If a lead hits the deduplication blocklist or fails the PDPA regional check, the pipeline executes a **hard halt** and the packet is intentionally dropped before it ever reaches Operators 04 and 05.
+>
+> **Result:** zero wasted LLM compute, zero legal liability — the expensive steps only ever run on leads that have already cleared compliance.
+
+### 🖥️ Layer 2 — The Governance Node (this repository)
+
+| Capability | What it does |
+|---|---|
+| 🎚️ **Dynamic thresholding** | Business rules aren't hardcoded. A manager drags a slider on the Next.js frontend to set the ICP qualification threshold, instantly re-routing how the cloud Orchestrator classifies lead priority — no redeploy, no code change. |
+| 🗂️ **Exception Workbench** | A human-in-the-loop queue. Any lead that trips a hard halt is routed here instead of silently dropped, for a human to review and resolve. |
+| 📡 **Telemetry & state** | A FastAPI engine pushing live operational insights and SDR capacity metrics back to the dashboard in real time. |
+
+## 🚦 The two lead paths
+
+Every lead resolves down one of exactly two paths, decided by a single field: `opt_in_status`.
+
+```mermaid
+flowchart TD
+    Lead["📥 Incoming lead"] --> Gate{"opt_in_status?"}
+    Gate -->|"true ✅"| Green["🟢 Path 1 — Green Light"]
+    Gate -->|"false ❌"| Red["🔴 Path 2 — Red Light"]
+
+    Green --> T1["🎚️ Check live ICP threshold"]
+    T1 --> T2{"Policy match"}
+    T2 -->|"High value + high score"| P1["🏢 Enterprise AE<br/>Lead Routing"]
+    T2 -->|"Standard value + good score"| P2["🔁 Mid-Market<br/>Velocity Routing"]
+    T2 -->|"Competitor domain"| P3["🚫 Competitor Domain<br/>Blocking"]
+    P1 --> WB["💾 Hard SQL INSERT<br/>→ buying_group table"]
+    P2 --> WB
+
+    Red --> Q["🗂️ Quarantine →<br/>workbench_exceptions table"]
+    Q --> Human["🧑‍💼 Human reviews on<br/>Exception Workbench"]
+    Human --> Resolve["✅ Override & Approve<br/>(UI or POST /api/exceptions/{id}/resolve)"]
 ```
 
-### Restart (without rebuilding)
+### 🟢 Path 1 — the green light (legal and compliant)
 
-**macOS / Linux:**
-```bash
-docker compose up -d
-```
+| Step | What happens |
+|:---:|---|
+| 1 | Clears the PDPA 2024 / GDPR compliance firewall |
+| 2 | Orchestrator checks the **live** ICP threshold set on the Command Center slider |
+| 3 | Lead's ICP score + ACV routed to one of three real, named policies: **Enterprise AE Lead Routing**, **Mid-Market Velocity Routing**, or blocked by **Competitor Domain Blocking** |
+| 4 | Hard SQL `INSERT` into the PostgreSQL `buying_group` table — Dashboard counters tick up from this same write |
 
-**Windows (PowerShell):**
-```powershell
-docker compose up -d
-```
+### 🔴 Path 2 — the red light (non-compliant)
 
-### Full Rebuild (after code changes)
+| Step | What happens |
+|:---:|---|
+| 1 | Hits a hard logic halt at the Compliance Firewall — never reaches scoring, routing, or draft generation |
+| 2 | Lead is written directly to the `workbench_exceptions` table |
+| 3 | Sits frozen in quarantine on the Exception Workbench until a human data steward clicks **Override & Approve** |
+| 4 | Fallback if the frontend is down: `POST /api/exceptions/{id}/resolve` directly in Swagger — same review step, no UI required |
 
-**macOS / Linux:**
-```bash
-make up
-```
+## 🔬 Walking one request end-to-end
 
-**Windows (PowerShell):**
-```powershell
-docker compose up --build -d
-```
+| # | Stage | Detail |
+|:---:|---|---|
+| 1 | 🚀 **Launch** | Raw JSON lead payload submitted to `POST /api/process-lead` via Swagger UI (`localhost:8002/api/docs`) |
+| 2 | 🧐 **The bouncer** | A Pydantic `LeadPayload` model validates shape first — `icp_fit_score` must be an int, `opt_in_status` a bool. Bad data is rejected with a `422` before it ever reaches orchestration logic |
+| 3 | 🧠 **The brain** | Backend reads `threshold_score` from an in-memory `icp_state` dict, kept in sync with the Next.js slider via `POST /api/icp-config` |
+| 4 | 🚦 **Triage** | Consent gate → ICP tiering (Path 1) or quarantine (Path 2), as above |
+| 5 | ✍️ **Draft generation** *(Path 1 only)* | Industry, decision-maker role, company size, and engagement signals injected via Python f-strings into a tier-matched email template |
+| 6 | 📦 **Delivery** | Tier, routing decision, and draft packaged into a `200 OK`, rendered straight back by Swagger UI |
 
-### Clean Reset (fresh start — removes all data)
+That full round trip — validation, consent check, tiering, draft generation — runs in **milliseconds**.
 
-**macOS / Linux:**
-```bash
-make down
-docker volume rm autopilot-template_postgres_data autopilot-template_document_storage
-make up
-```
+## 🔌 Key API routes
 
-**Windows (PowerShell):**
-```powershell
-docker compose down
-docker volume rm autopilot-template_postgres_data autopilot-template_document_storage
-docker compose up --build -d
-```
+| Route | Purpose |
+|---|---|
+| `POST /api/process-lead` | Submit a raw lead payload for validation, compliance checking, and tiered routing |
+| `POST /api/icp-config` | Update the live ICP qualification threshold from the Command Center slider |
+| `GET /api/exceptions` | List leads currently quarantined in the Exception Workbench |
+| `POST /api/exceptions/{id}/resolve` | Manually override and approve a quarantined lead — the backend fallback if the frontend UI is down |
+| `GET /api/metrics` | Live dashboard metrics: leads captured, pipeline created, compliance halts, speed-to-lead |
 
----
+## 🖥️ What's in the Command Center
 
-## 📋 Common Commands Reference
+| Page | What you see |
+|---|---|
+| 📊 **Dashboard** | Live counts of buying groups resolved, pending exceptions, compliance halts triggered, and speed-to-lead, plus a weekly AI activity chart |
+| 🔎 **AI Insights** | Anomaly and recommendation feed — SLA breaches, leads worth an automatic policy, spikes in competitor-domain traffic |
+| 📜 **AI Policies** | Structured rule builders and natural-language instructions, including the PDPA & GDPR Consent Gate and Global Deduplication Check |
+| 🗂️ **Exception Workbench** | Where halted or flagged leads land for human review |
+| 💬 **AI Manager** | A chat interface for querying and adjusting the system conversationally |
 
-### macOS / Linux (using `make`)
-
-| Command | What it does |
-|---------|-------------|
-| `make up` | Build and start all services |
-| `make down` | Stop all services |
-| `make logs-be` | Stream backend logs (live) |
-| `make logs-fe` | Stream frontend logs (live) |
-| `make reset-db` | Reset database and re-seed sample data |
-| `make migrate-create MSG='add users table'` | Create a new database migration |
-| `make migrate-up` | Apply all pending migrations |
-| `make migrate-down` | Rollback the last migration |
-| `make migrate-history` | Show migration history |
-| `make lint` | Lint backend + frontend code |
-| `make test-be` | Run backend unit tests |
-| `make help` | Show all available commands |
-
-### Windows (using `docker compose` directly)
-
-| Command | What it does |
-|---------|-------------|
-| `docker compose up --build -d` | Build and start all services |
-| `docker compose down` | Stop all services |
-| `docker compose logs -f backend` | Stream backend logs (live) |
-| `docker compose logs -f frontend` | Stream frontend logs (live) |
-| `docker compose exec backend python scripts/reset_db.py` | Reset database |
-| `docker compose exec backend alembic revision --autogenerate -m "description"` | Create migration |
-| `docker compose exec backend alembic upgrade head` | Apply all pending migrations |
-| `docker compose exec backend alembic downgrade -1` | Rollback last migration |
-| `docker compose exec backend alembic history --verbose` | Show migration history |
-| `docker compose exec backend pytest` | Run backend tests |
-
-> **Tip for Windows:** You can install `make` via [Chocolatey](https://chocolatey.org/) (`choco install make`) or [Scoop](https://scoop.sh/) (`scoop install make`) to use the shorter `make` commands.
-
----
-
-## 🔍 Viewing Logs & Debugging
-
-### Watch all logs at once
-```bash
-# macOS / Linux
-docker compose logs -f
-
-# Stop following with Ctrl+C
-```
-
-### Watch a specific service
-```bash
-# Backend only
-docker compose logs -f backend
-
-# Frontend only
-docker compose logs -f frontend
-
-# Database only
-docker compose logs -f postgres
-```
-
-### Check if a service is healthy
-```bash
-# Quick health check
-curl http://localhost:8001/api/health
-
-# Or check container status
-docker compose ps
-```
-
-### Restart a single service (without touching others)
-```bash
-docker compose restart frontend
-docker compose restart backend
-```
-
----
-
-## What's Included
-
-### Backend (FastAPI + Python)
-- ✅ FastAPI with auto-generated Swagger docs
-- ✅ PostgreSQL database with Alembic migrations
-- ✅ Auth system with dev-mode bypass (`AUTH_BYPASS=true`)
-- ✅ Audit logging middleware (every request logged)
-- ✅ Items CRUD API (sample entity)
-- ✅ File storage API (local or cloud)
-- ✅ Role-based authorization engine
-
-### Frontend (Next.js + React)
-- ✅ Premium glassmorphic UI with Framer Motion animations
-- ✅ Dashboard with stat cards and activity chart
-- ✅ AI Policies page with demo data (5 sample policies)
-- ✅ AI Insights page with demo data (patterns, anomalies, actions)
-- ✅ AI Manager chat interface
-- ✅ Workbench page
-- ✅ Settings page
-- ✅ Command palette (⌘K / Ctrl+K)
-
-### Infrastructure
-- ✅ Docker Compose for one-command startup
-- ✅ Pre-built production frontend (instant page loads)
-- ✅ Cross-platform (macOS, Windows, Linux)
-
----
-
-## What YOU Build
-
-This is a **starter template**. You need to connect these frontend shells to real AI logic:
-
-| Feature | Frontend Status | Your Task |
-|---------|----------------|-----------| 
-| **AI Manager** | ✅ Chat UI ready | Connect to your AI agent orchestration backend |
-| **AI Policies** | ✅ Demo data loaded | Build the policy engine that evaluates rules at runtime |
-| **AI Insights** | ✅ Demo data loaded | Build the analysis engine that generates insights from your data |
-| **Workbench** | ✅ UI shell ready | Build exception routing — when AI fails, send work items here |
-
-See **[`docs/command-center-guide.md`](docs/command-center-guide.md)** for the full architecture guide.
-
----
-
-## Project Structure
-
-```
-AutoPilot-Template/
-├── app/                    # Backend (FastAPI)
-│   ├── main.py             # App entry point
-│   ├── security.py         # Auth + AUTH_BYPASS logic
-│   ├── authz.py            # Authorization engine
-│   ├── models/             # SQLAlchemy models
-│   ├── schemas/            # Pydantic schemas
-│   ├── routers/            # API endpoints
-│   ├── services/           # Business logic
-│   └── core/               # Database, storage
-├── frontend/               # Frontend (Next.js)
-│   ├── src/app/            # Pages (dashboard, AI, admin, etc.)
-│   ├── src/components/     # Reusable UI components
-│   └── src/lib/            # API client, utilities
-├── alembic/                # Database migrations
-├── scripts/                # Seed data, utilities
-├── docs/                   # Documentation
-│   ├── command-center-guide.md   # ⭐ What to build
-│   ├── hackathon-brief.md        # ⭐ Problem statements
-│   ├── design-system-template.md # UI patterns
-│   └── Audit System Guide.md     # Audit logging
-├── docker-compose.yml      # Service orchestration
-├── Dockerfile              # Backend container
-├── Makefile                # Dev commands (macOS/Linux)
-└── .env.example            # Environment config template
-```
-
----
-
-## Key Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `AUTH_BYPASS` | `true` | Skip all auth (dev mode) |
-| `AUTH_DEBUG` | `true` | Verbose auth logging |
-| `APP_ENV` | `development` | Backend mode |
-| `DATABASE_URL` | auto-generated | PostgreSQL connection |
-| `FRONTEND_URL` | `http://localhost:3001` | CORS origin |
-
----
-
-## 🛠️ Troubleshooting
-
-| Problem | Solution |
-|---------|----------|
-| **Docker not found** | Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and make sure it's running |
-| **Port 3001 already in use** | Stop whatever is on that port: `lsof -ti:3001 \| xargs kill` (Mac) or change the port in `docker-compose.yml` |
-| **Port 5432 already in use** | You have a local PostgreSQL running. Stop it or change the port in `docker-compose.yml` |
-| **`make` not found (Windows)** | Use `docker compose` commands directly (see table above) or install make via `choco install make` |
-| **WSL error (Windows)** | Run `wsl --install` in PowerShell as Admin, then restart your PC |
-| **ERR_CONNECTION_RESET on localhost (Windows)** | WSL2's relay can intercept port 3001 via IPv6. Use `.\scripts\start.ps1` which handles this automatically, or manually run `wsl --shutdown` before `docker compose up --build -d`. |
-| **Containers crash-looping** | Check logs: `docker compose logs backend` — usually a missing env var or DB issue |
-| **Frontend shows blank page** | Check if backend is healthy: `curl http://localhost:8001/api/health` |
-| **Database connection refused** | Wait 10-15 seconds after startup — Postgres needs time to initialize on first run |
-
----
-
-## Documentation
-
-| Document | Purpose |
-|----------|---------| 
-| **[Command Center Guide](docs/command-center-guide.md)** | What is a Command Center, AI Policies, Insights, Manager, Workbench |
-| **[Hackathon Brief](docs/hackathon-brief.md)** | Problem statements, judging criteria |
-| **[Design System](docs/design-system-template.md)** | UI component patterns, colors, spacing |
-| **[Audit System](docs/Audit%20System%20Guide.md)** | Audit logging architecture |
-
----
-
-## Tech Stack
+## 🧰 Tech stack
 
 | Layer | Technology | Purpose |
-|-------|------------|---------|
-| **Backend** | Python 3.11 + FastAPI | API server |
-| **Frontend** | Next.js 15 + React 19 | Web dashboard |
-| **Database** | PostgreSQL 15 | Persistent storage |
-| **ORM** | SQLAlchemy 2 + Alembic | Data modeling + migrations |
-| **Auth** | NextAuth.js + JWT | Authentication (bypass-able) |
-| **UI** | Tailwind CSS + Framer Motion | Styling + animations |
-| **Containers** | Docker + Docker Compose | Development environment |
+|---|---|---|
+| ⚙️ Backend | Python 3.11 + FastAPI | API server, policy evaluation, Pydantic validation |
+| 🖼️ Frontend | Next.js 15 + React 19 | Command center UI, live threshold controls |
+| 🗄️ Database | PostgreSQL 15 | Persistent storage, buying-group audit ledger |
+| 🔗 ORM | SQLAlchemy 2 + Alembic | Data modeling, migrations |
+| 🔐 Auth | NextAuth.js + JWT | Authentication |
+| 🎨 UI | Tailwind CSS + Framer Motion | Styling, glassmorphic interface |
+| 📦 Containers | Docker + Docker Compose | One-command local environment |
+| 🤖 Orchestration | Supervity Auto | Cloud-side execution node (5-operator pipeline) |
+
+## 🚀 Running it locally
+
+```bash
+git clone https://github.com/wongensheng/AutoPilot-Template-TEAM-LEARNERS.git
+cd AutoPilot-Template-TEAM-LEARNERS
+cp .env.example .env
+make up
+```
+
+| Service | URL |
+|---|---|
+| 🖥️ Command Center dashboard | http://localhost:3001 |
+| 📄 API docs (Swagger) | http://localhost:8001/api/docs |
+| 🗄️ PostgreSQL | localhost:5432 |
+
+`AUTH_BYPASS=true` by default, so it starts straight into a dev session with no external auth setup needed. Run `make down` to stop, or `make help` for the full command list.
+
+**Running the backend directly (no Docker), e.g. for live demos:**
+
+```bash
+python -m uvicorn app.main:app --reload --port 8002 --env-file .env
+```
+
+> 💡 If this fails with `ModuleNotFoundError: No module named 'dotenv'`, run `pip install python-dotenv`.
+
+In this mode the backend Swagger UI is served at `localhost:8002/api/docs` and the frontend separately at `localhost:3000` — the ports referenced throughout the walkthrough above.
+
+## 📁 Project structure
+
+```
+AutoPilot-Template-TEAM-LEARNERS/
+├── app/            # FastAPI backend — routing, auth, policy engine, LeadPayload validation
+├── frontend/        # Next.js command center UI
+├── alembic/          # Database migrations
+├── scripts/          # Seed data and utilities
+├── docs/              # Architecture docs and pitch deck
+│   └── ZEROLAG_Pitch_Deck.pdf
+├── docker-compose.yml
+└── Dockerfile
+```
+
+## 📑 Pitch deck
+
+The full architecture deck presented to the judging panel is in [`docs/ZEROLAG_Pitch_Deck.pdf`](docs/ZEROLAG_Pitch_Deck.pdf) — the pipeline topology diagrams and halt-state logic above are drawn directly from it.
+
+## 🙏 Acknowledgements
+
+Built during a 48-hour offline build at the AutoPilot Asia Hackathon 2026. Thanks to **Supervity** for the orchestration platform this was built on, the judging panel from Daikin and AMD for a rigorous technical Q&A, and **Macks Ong** for dropping by mid-build and helping sharpen the final architecture.
